@@ -1,0 +1,27 @@
+services:
+  db:
+    build: .
+    image: pbd-mssql
+    container_name: pbd-mssql
+    # Microsoft nie wydaje obrazu ARM, na Macu z Apple Silicon działa przez Rosettę
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      # Hasło tylko do lokalnej bazy testowej
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Pbd_Lokalne_2026}
+    ports:
+      - "127.0.0.1:${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      # "healthy" dopiero wtedy, gdy schemat i dane są zaimportowane
+      test: ["CMD", "/bin/bash", "/pbd/docker/healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    stop_grace_period: 30s
+
+volumes:
+  mssql-data:
