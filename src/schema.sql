@@ -103,7 +103,8 @@ CREATE TABLE [dbo].[Companies] (
     [NIP] CHAR(10) NOT NULL,
     CONSTRAINT [PK_Companies] PRIMARY KEY CLUSTERED ([CustomerID]),
     CONSTRAINT [UQ_Companies_NIP] UNIQUE ([NIP]),
-    CONSTRAINT [CK_Companies_Name] CHECK (LEN(TRIM([CompanyName])) > 0)
+    CONSTRAINT [CK_Companies_Name] CHECK (LEN(TRIM([CompanyName])) > 0),
+    CONSTRAINT [CK_Companies_NIP] CHECK ([NIP] NOT LIKE '%[^0-9]%')
 );
 
 CREATE TABLE [dbo].[Countries] (
@@ -126,7 +127,7 @@ CREATE TABLE [dbo].[Customers] (
     CONSTRAINT [UQ_Customers_Phone] UNIQUE ([Phone]),
     CONSTRAINT [CK_Customers_Email] CHECK (LEN(TRIM([Email])) > 0),
     CONSTRAINT [CK_Customers_Email_Contains_At] CHECK (Email like '%_@_%._%' AND email NOT LIKE '% %'),
-    CONSTRAINT [CK_Customers_Phone] CHECK (LEN([Phone]) BETWEEN 8 AND 16)
+    CONSTRAINT [CK_Customers_Phone] CHECK (LEN([Phone]) BETWEEN 8 AND 16 AND [Phone] LIKE '+%' AND SUBSTRING([Phone], 2, LEN([Phone])) NOT LIKE '%[^0-9]%' AND LEN(TRIM([Phone])) > 1)
 );
 
 CREATE TABLE [dbo].[EmployeeAbsences] (
@@ -145,7 +146,7 @@ CREATE TABLE [dbo].[EmployeeAbsences] (
 CREATE TABLE [dbo].[EmployeePositions] (
     [PositionID] SMALLINT IDENTITY(1,1) NOT NULL,
     [Name] NVARCHAR(50) NOT NULL,
-    [BaseSalary] DECIMAL(5,2) NOT NULL,
+    [BaseSalary] MONEY NOT NULL,
     CONSTRAINT [PK_EmployeePositions] PRIMARY KEY CLUSTERED ([PositionID]),
     CONSTRAINT [UQ_EmployeePositions_Name] UNIQUE ([Name]),
     CONSTRAINT [CK_EmployeePositions_BaseSalary] CHECK ([BaseSalary] > 0),
@@ -175,7 +176,7 @@ CREATE TABLE [dbo].[EmployeeSchedules] (
 CREATE TABLE [dbo].[EmployeeStatuses] (
     [EmployeeID] INT NOT NULL,
     [PositionID] SMALLINT NOT NULL,
-    [Salary] DECIMAL(5,2) NOT NULL,
+    [Salary] MONEY NOT NULL,
     [ValidFrom] DATETIME2 NOT NULL CONSTRAINT [DF_EmployeeStatuses_ValidFrom] DEFAULT (SYSDATETIME()),
     [ValidTo] DATETIME2 NULL,
     [IsActive] BIT NOT NULL CONSTRAINT [DF_EmployeeStatuses_IsActive] DEFAULT (1),
@@ -250,7 +251,7 @@ CREATE TABLE [dbo].[PartOrders] (
     [PartOrderID] INT IDENTITY(1,1) NOT NULL,
     [PartID] INT NOT NULL,
     [SupplierID] INT NOT NULL,
-    [OrderDate] DATE NOT NULL CONSTRAINT [DF_PartOrders_OrderDate] DEFAULT (CAST(GETDATE() AS DATE)),
+    [OrderDate] DATETIME2 NOT NULL CONSTRAINT [DF_PartOrders_OrderDate] DEFAULT (SYSGETDATE()),
     CONSTRAINT [PK_PartOrders] PRIMARY KEY CLUSTERED ([PartOrderID]),
     CONSTRAINT [CK_OrderDate] CHECK ([OrderDate] <= CAST(GETDATE() AS DATE))
 );
@@ -267,7 +268,7 @@ CREATE TABLE [dbo].[Parts] (
 
 CREATE TABLE [dbo].[PartsStockBalances] (
     [PartID] INT NOT NULL,
-    [ChangeTimestamp] DATETIME2 NOT NULL CONSTRAINT [DF_PartsStockBalances_ChangeTimestamp] DEFAULT (GETDATE()),
+    [ChangeTimestamp] DATETIME2 NOT NULL CONSTRAINT [DF_PartsStockBalances_ChangeTimestamp] DEFAULT (SYSDATETIME()),
     [UnitsBalance] DECIMAL(10,3) NOT NULL,
     [UnitsInStock] DECIMAL(10,3) NOT NULL,
     [PartOrderID] INT NULL CONSTRAINT [DF_PartsStockBalances_PartOrderID] DEFAULT (NULL),
@@ -281,9 +282,9 @@ CREATE TABLE [dbo].[PartsStockBalances] (
 CREATE TABLE [dbo].[PartSupplies] (
     [PartID] INT NOT NULL,
     [SupplierID] INT NOT NULL,
-    [ValidFrom] DATE NOT NULL CONSTRAINT [DF_PartSupplies_ValidFrom] DEFAULT (GETDATE()),
+    [ValidFrom] DATETIME2 NOT NULL CONSTRAINT [DF_PartSupplies_ValidFrom] DEFAULT (SYSDATETIME()),
     [ValidTo] DATETIME2 NULL CONSTRAINT [DF_PartSupplies_ValidTo] DEFAULT (NULL),
-    [UnitPrice] DECIMAL(10,2) NOT NULL,
+    [UnitPrice] MONEY NOT NULL,
     [WaitingTime] INT NOT NULL,
     CONSTRAINT [PK_PartSupplies] PRIMARY KEY CLUSTERED ([PartID], [SupplierID], [ValidFrom]),
     CONSTRAINT [UQ_PartSupplies] UNIQUE ([PartID], [SupplierID], [ValidTo]),
@@ -384,9 +385,9 @@ CREATE TABLE [dbo].[ProductionOrderStatusTypes] (
 
 CREATE TABLE [dbo].[ProductPrices] (
     [ProductID] INT NOT NULL,
-    [ValidFrom] DATETIME2 NOT NULL CONSTRAINT [DF_ProductPrices_ValidFrom] DEFAULT (GETDATE()),
+    [ValidFrom] DATETIME2 NOT NULL CONSTRAINT [DF_ProductPrices_ValidFrom] DEFAULT (SYSDATETIME()),
     [ValidTo] DATETIME2 NULL CONSTRAINT [DF_ProductPrices_ValidTo] DEFAULT (NULL),
-    [UnitPrice] DECIMAL(10,2) NOT NULL,
+    [UnitPrice] MONEY NOT NULL,
     CONSTRAINT [PK_ProductPrices] PRIMARY KEY CLUSTERED ([ProductID], [ValidFrom]),
     CONSTRAINT [UQ_ProductPrices] UNIQUE ([ProductID], [ValidTo]),
     CONSTRAINT [CK_ProductPrices_ValidDateRange] CHECK ([ValidTo] > [ValidFrom] OR [ValidTo] IS NULL),
@@ -405,7 +406,7 @@ CREATE TABLE [dbo].[Products] (
 
 CREATE TABLE [dbo].[ProductStockBalances] (
     [ProductID] INT NOT NULL,
-    [ChangeTimestamp] DATETIME2 NOT NULL CONSTRAINT [DF_ProductStockBalances_ChangeTimestamp] DEFAULT (GETDATE()),
+    [ChangeTimestamp] DATETIME2 NOT NULL CONSTRAINT [DF_ProductStockBalances_ChangeTimestamp] DEFAULT (SYSDATETIME()),
     [UnitsBalance] DECIMAL(18,2) NOT NULL,
     [UnitsInStock] DECIMAL(18,2) NOT NULL,
     [OrderID] INT NULL CONSTRAINT [DF_ProductStockBalances_OrderID] DEFAULT (NULL),
@@ -425,7 +426,7 @@ CREATE TABLE [dbo].[Suppliers] (
     CONSTRAINT [UQ_Suppliers_CompanyName] UNIQUE ([CompanyName]),
     CONSTRAINT [UQ_Suppliers_NIP] UNIQUE ([NIP]),
     CONSTRAINT [CK_Suppliers_CompanyName] CHECK (LEN(TRIM([CompanyName])) > 0),
-    CONSTRAINT [CK_Suppliers_Phone] CHECK ([Phone] IS NULL OR ( LEN(TRIM([Phone])) > 0 AND [Phone] NOT LIKE '%[^0-9]%')),
+    CONSTRAINT [CK_Suppliers_Phone] CHECK (LEN([Phone]) BETWEEN 8 AND 16 AND [Phone] LIKE '+%' AND SUBSTRING([Phone], 2, LEN([Phone])) NOT LIKE '%[^0-9]%' AND LEN(TRIM([Phone])) > 1),
     CONSTRAINT [CK_Suppliers_NIP] CHECK ([NIP] NOT LIKE '%[^0-9]%')
 );
 
