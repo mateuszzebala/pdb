@@ -12,7 +12,7 @@ Baza SQL Server w Dockerze, od razu z tabelami i przykładowymi danymi.
    docker compose up --build
    ```
 
-4. Poczekaj na napis `[pbd] Gotowe: baza PBD zaimportowana`.
+4. Poczekaj na napis `[pbd] Widoki gotowe`.
    Za pierwszym razem trwa to dłużej, bo pobiera się SQL Server.
 
 ## Jak się połączyć (DataGrip, SSMS itp.)
@@ -52,3 +52,4 @@ docker compose up --build
 
 - `src/schema.sql` - tabele
 - `src/data.sql` - przykładowe dane
+- `src/views.sql` - widoki, wczytywane przy każdym starcie. Po zmianie wystarczy `docker compose up --build`, bez kasowania bazy

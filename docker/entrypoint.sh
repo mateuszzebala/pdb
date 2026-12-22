@@ -44,4 +44,11 @@ else
     fail "nie udało się sprawdzić listy baz"
 fi
 
+echo "[pbd] Wczytuję views.sql"
+if sql -d "$DB" -i /pbd/src/views.sql; then
+    echo "[pbd] Widoki gotowe"
+else
+    echo "[pbd] BŁĄD: views.sql (baza działa dalej, popraw plik i uruchom ponownie)"
+fi
+
 wait "$PID"
